@@ -102,7 +102,8 @@ class PmdConfigurationTest {
 
         assertThat(reportFile.toFile()).isEqualTo(new File(WORK_DIR, "pmd-result.xml"));
         List<String> writtenLines = Files.readAllLines(reportFile, StandardCharsets.UTF_8);
-        assertThat(writtenLines).hasSize(6);
+        // PMD 6.55's XMLRenderer emits a more compact report (3 lines vs 6 in 6.15)
+        assertThat(writtenLines).hasSize(3);
         assertThat(writtenLines.get(1)).contains("<pmd");
     }
 

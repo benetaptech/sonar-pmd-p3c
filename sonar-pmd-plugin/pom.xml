@@ -97,6 +97,21 @@
       <groupId>com.alibaba.p3c</groupId>
       <artifactId>p3c-pmd</artifactId>
       <version>2.1.0</version>
+      <exclusions>
+        <!-- PMD is pinned globally at ${pmd.version} (6.55.0); avoid dragging in p3c-pmd 2.1.0's own 6.15.0 -->
+        <exclusion>
+          <groupId>net.sourceforge.pmd</groupId>
+          <artifactId>pmd-java</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>net.sourceforge.pmd</groupId>
+          <artifactId>pmd-vm</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>net.sourceforge.pmd</groupId>
+          <artifactId>pmd-core</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>com.google.code.gson</groupId>

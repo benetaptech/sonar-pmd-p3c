@@ -45,7 +45,8 @@ class PmdRulesDefinitionTest {
 
         List<Rule> rules = repository.rules();
 //        assertThat(rules).hasSize(268);
-        assertThat(rules).hasSize(321);
+        // PMD 6.55 registers 3 more rules than 6.15 (321 -> 324)
+        assertThat(rules).hasSize(324);
 
         for (Rule rule : rules) {
             assertThat(rule.key()).isNotNull();
