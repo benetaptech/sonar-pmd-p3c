@@ -67,6 +67,13 @@
 
   <properties>
     <pmd.version>6.55.0</pmd.version>
+    <!-- PMD 6.55 transitively brings ASM 9.4 (max class major 64 = Java 20).
+         PMD type resolution reads classpath .class files via ASM, so a
+         Java-21-compiled project (major 65) makes it throw
+         "Unsupported class file major version 65". Override ASM to a version
+         that can parse up to Java 25 (major 69). ASM 9.x core API stays
+         binary-compatible with the 9.4 API PMD 6.55 was compiled against. -->
+    <asm.version>9.9.1</asm.version>
     <junit.jupiter.version>5.4.2</junit.jupiter.version>
     <mockito.version>2.27.0</mockito.version>
     <assertj.version>3.12.2</assertj.version>
@@ -104,6 +111,34 @@
         <artifactId>sonar-orchestrator</artifactId>
         <version>3.24.0.1993</version>
         <scope>test</scope>
+      </dependency>
+
+      <!-- ASM: pin the whole family to avoid version skew with PMD's transitive 9.4.
+           Needed so type resolution can read .class files up to Java 25 (major 69). -->
+      <dependency>
+        <groupId>org.ow2.asm</groupId>
+        <artifactId>asm</artifactId>
+        <version>${asm.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.ow2.asm</groupId>
+        <artifactId>asm-commons</artifactId>
+        <version>${asm.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.ow2.asm</groupId>
+        <artifactId>asm-tree</artifactId>
+        <version>${asm.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.ow2.asm</groupId>
+        <artifactId>asm-analysis</artifactId>
+        <version>${asm.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.ow2.asm</groupId>
+        <artifactId>asm-util</artifactId>
+        <version>${asm.version}</version>
       </dependency>
 
       <!-- PMD -->
