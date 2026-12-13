@@ -12,6 +12,7 @@
 | Max. supported Java Version | 11 | 25（21~25 降级映射到 PMD 6.55 支持的最高语法 20） |
 | p3c-pmd | 2.1.0 | 2.1.0（版本不变，仅排除其自带的 PMD 6.15 传递依赖） |
 | ASM（插件私有依赖） | 9.4（PMD 6.55 传递） | 9.9.1（可读取 Java 25 / class major 69；修复扫描 JDK 21 项目时类型解析报 `Unsupported class file major version 65`） |
+| RuleContext 源文件 API | `setSourceCodeFilename(String)`（PMD 6.15 有效） | `setSourceCodeFile(File)`（PMD 6.55 废弃前者并置空实现；配合 `PmdViolationRecorder` 用绝对路径匹配，修复违规写回时报 `Missing scheme`） |
 | SonarQube 兼容配置 | `sonar-plugin-api 7.7` / min 6.6 / Java 8 | **不变** |
 
 > ASM 是插件私有运行时依赖（打包进 `META-INF/lib`，由插件 classloader 隔离加载），升级它不改变任何 SonarQube 扩展点或兼容配置，`sonar.version` / `sonarQubeMinVersion` / `requirePlugins` 等保持原样。ASM 9.x 核心 API 二进制兼容 PMD 6.55 所依赖的 9.4。

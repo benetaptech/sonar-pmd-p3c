@@ -36,6 +36,8 @@ import org.sonar.api.batch.sensor.issue.NewIssue;
 import org.sonar.api.batch.sensor.issue.NewIssueLocation;
 import org.sonar.api.rule.RuleKey;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -115,6 +117,69 @@ class PmdViolationRecorderTest {
         verifyZeroInteractions(mockContext);
     }
 
+    @Test
+    void should_match_violation_with_schemeless_absolute_path_pmd655() {
+        // Regression test for "Missing scheme": PMD 6.55 reports a plain absolute
+        // path (no file:// scheme). The recorder must use hasAbsolutePath, not hasURI,
+        // otherwise Sonar's URIPredicate throws IllegalArgumentException on Paths.get.
+        final ActiveRule rule = createRuleInActiveRules();
+        final File file1 = new File("src/source.java");
+        final DefaultInputFile inputFile1 = addToFileSystem(file1);
+        final RuleViolation pmdViolation = createPmdViolation(file1, "RULE");
+        final NewIssue newIssue = mock(NewIssue.class);
+        final NewIssueLocation issueLocation = mock(NewIssueLocation.class);
+
+        when(mockContext.newIssue()).thenReturn(newIssue);
+        when(newIssue.forRule(rule.ruleKey())).thenReturn(newIssue);
+        when(newIssue.newLocation()).thenReturn(issueLocation);
+        when(newIssue.at(issueLocation)).thenReturn(newIssue);
+        when(issueLocation.on(inputFile1)).thenReturn(issueLocation);
+        when(issueLocation.message("Description")).thenReturn(issueLocation);
+        when(issueLocation.at(any(TextRange.class))).thenReturn(issueLocation);
+
+        final Throwable thrown = catchThrowable(() -> pmdViolationRecorder.saveViolation(pmdViolation, mockContext));
+
+        assertThat(thrown).isNull();
+        verify(newIssue).save();
+    }
+
+    @Test
+    void should_still_match_violation_with_file_uri_pmd615() {
+        // Backward compatibility: PMD 6.15 used a full file:// URI as filename.
+        final ActiveRule rule = createRuleInActiveRules();
+        final File file1 = new File("src/source.java");
+        final DefaultInputFile inputFile1 = addToFileSystem(file1);
+        final RuleViolation pmdViolation = createPmdViolation(file1, "RULE");
+        when(pmdViolation.getFilename()).thenReturn(file1.toURI().toString());
+        final NewIssue newIssue = mock(NewIssue.class);
+        final NewIssueLocation issueLocation = mock(NewIssueLocation.class);
+
+        when(mockContext.newIssue()).thenReturn(newIssue);
+        when(newIssue.forRule(rule.ruleKey())).thenReturn(newIssue);
+        when(newIssue.newLocation()).thenReturn(issueLocation);
+        when(newIssue.at(issueLocation)).thenReturn(newIssue);
+        when(issueLocation.on(inputFile1)).thenReturn(issueLocation);
+        when(issueLocation.message("Description")).thenReturn(issueLocation);
+        when(issueLocation.at(any(TextRange.class))).thenReturn(issueLocation);
+
+        final Throwable thrown = catchThrowable(() -> pmdViolationRecorder.saveViolation(pmdViolation, mockContext));
+
+        assertThat(thrown).isNull();
+        verify(newIssue).save();
+    }
+
+    @Test
+    void should_ignore_violation_with_empty_filename() {
+        // PMD could not resolve a source file -> empty filename, must not throw.
+        final RuleViolation pmdViolation = createPmdViolation(new File("src/source.java"), "RULE");
+        when(pmdViolation.getFilename()).thenReturn("");
+
+        final Throwable thrown = catchThrowable(() -> pmdViolationRecorder.saveViolation(pmdViolation, mockContext));
+
+        assertThat(thrown).isNull();
+        verifyZeroInteractions(mockContext);
+    }
+
     private DefaultInputFile addToFileSystem(File file) {
         DefaultInputFile inputFile = TestInputFileBuilder
                 .create("test", spiedFs.baseDir(), file.getAbsoluteFile())
@@ -137,7 +202,9 @@ class PmdViolationRecorderTest {
         final RuleViolation pmdViolation = mock(RuleViolation.class);
 
         when(rule.getName()).thenReturn(ruleName);
-        when(pmdViolation.getFilename()).thenReturn(file.toURI().toString());
+        // PMD 6.55 reports a plain absolute path (no "file://" scheme) via
+        // RuleViolation#getFilename(), so tests must use the same representation.
+        when(pmdViolation.getFilename()).thenReturn(file.getAbsolutePath());
         when(pmdViolation.getBeginLine()).thenReturn(2);
         when(pmdViolation.getDescription()).thenReturn("Description");
         when(pmdViolation.getRule()).thenReturn(rule);

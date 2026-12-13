@@ -19,6 +19,7 @@
  */
 package org.sonar.plugins.pmd;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
@@ -113,7 +114,12 @@ public class PmdTemplate {
     }
 
     public void process(InputFile file, RuleSets rulesets, RuleContext ruleContext) {
-        ruleContext.setSourceCodeFilename(file.uri().toString());
+        // PMD 6.55 deprecated setSourceCodeFilename(String) and its implementation is now a no-op:
+        // it only logs a warning and stores nothing. As a result RuleViolation#getFilename() came
+        // back as an empty string, which later broke Sonar's hasURI(URI.create(filename)) lookup
+        // with "Missing scheme". Use the supported setSourceCodeFile(File) instead, which makes
+        // violations carry the absolute path of the analysed file.
+        ruleContext.setSourceCodeFile(new File(file.uri()));
 
         try (InputStream inputStream = file.inputStream()) {
             processor.processSourceCode(inputStream, rulesets, ruleContext);

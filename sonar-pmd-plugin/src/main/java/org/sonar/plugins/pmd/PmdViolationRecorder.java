@@ -23,6 +23,7 @@ import java.net.URI;
 
 import net.sourceforge.pmd.RuleViolation;
 import org.sonar.api.batch.ScannerSide;
+import org.sonar.api.batch.fs.FilePredicate;
 import org.sonar.api.batch.fs.FileSystem;
 import org.sonar.api.batch.fs.InputFile;
 import org.sonar.api.batch.fs.TextRange;
@@ -72,10 +73,21 @@ public class PmdViolationRecorder {
     }
 
     private InputFile findResourceFor(RuleViolation violation) {
-        final URI uri = URI.create(violation.getFilename());
-        return fs.inputFile(
-                fs.predicates().hasURI(uri)
-        );
+        String filename = violation.getFilename();
+
+        // PMD 6.15 reported a full "file://..." URI; PMD 6.55 reports a plain absolute
+        // path (no scheme). hasURI(URI.create(path)) fails on a scheme-less URI because
+        // Sonar's URIPredicate calls Paths.get(uri), which throws "Missing scheme".
+        final FilePredicate predicate;
+        if (filename != null && filename.startsWith("file:")) {
+            predicate = fs.predicates().hasURI(URI.create(filename));
+        } else if (filename != null && !filename.isEmpty()) {
+            predicate = fs.predicates().hasAbsolutePath(filename);
+        } else {
+            // Empty filename means PMD could not resolve the source file; nothing to match.
+            return null;
+        }
+        return fs.inputFile(predicate);
     }
 
     private RuleKey findActiveRuleKeyFor(RuleViolation violation) {
